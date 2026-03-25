@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>SafeQR Scanner</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+
+body{
+font-family:Arial;
+text-align:center;
+}
+
+#result{
+font-size:35px;
+margin-top:20px;
+}
+
+.safe{
+color:green;
+}
+
+.phishing{
+color:red;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>SafeQR Scanner - QR Phishing Detection</h2>
+
+<div id="reader" style="width:400px;margin:auto"></div>
+
+<div id="result"></div>
+
+<script>
+
+let latitude=""
+let longitude=""
+
+navigator.geolocation.getCurrentPosition(function(position){
+
+latitude=position.coords.latitude
+longitude=position.coords.longitude
+
+})
+
+function onScanSuccess(decodedText){
+
+let video=document.querySelector("video")
+let canvas=document.createElement("canvas")
+
+canvas.width=video.videoWidth
+canvas.height=video.videoHeight
+
+canvas.getContext("2d").drawImage(video,0,0)
+
+canvas.toBlob(function(blob){
+
+let formData=new FormData()
+
+formData.append("url",decodedText)
+formData.append("lat",latitude)
+formData.append("lon",longitude)
+formData.append("image",blob,"capture.png")
+
+fetch("/scan",{
+method:"POST",
+body:formData
+})
+.then(response=>response.text())
+.then(result=>{
+
+if(result=="SAFE"){
+
+document.getElementById("result").innerHTML="SAFE"
+document.getElementById("result").className="safe"
+
+}
+
+else{
+
+document.getElementById("result").innerHTML="PHISHING"
+document.getElementById("result").className="phishing"
+
+let audio=new Audio("https://www.soundjay.com/button/beep-07.wav")
+audio.play()
+
+}
+
+})
+
+})
+
+}
+
+let scanner=new Html5QrcodeScanner(
+"reader",
+{fps:10,qrbox:250}
+)
+
+scanner.render(onScanSuccess)
+
+</script>
+
+</body>
+</html>
